@@ -17,7 +17,11 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpda
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.components.recorder.statistics import async_add_external_statistics
+from homeassistant.components.recorder.statistics import (
+    async_add_external_statistics,
+    STATISTIC_UNIT_TO_UNIT_CONVERTER,
+)
+from homeassistant.components.recorder.models import StatisticMeanType
 
 from .const import (
     DOMAIN, MQTT_TOPIC_PREFIX,
@@ -437,9 +441,12 @@ async def _import_batch_statistics(
                 state=mean_val,
             ))
 
+        # LOCAL PATCH (upstream issue #86 / PR #92): HA >=2026.11 requires mean_type+unit_class
+        converter = STATISTIC_UNIT_TO_UNIT_CONVERTER.get(unit)
         metadata = StatisticMetaData(
-            has_mean=True,
+            mean_type=StatisticMeanType.ARITHMETIC,
             has_sum=False,
+            unit_class=converter.UNIT_CLASS if converter else None,
             name=f"{device_name} {display_name}",
             source="qingping_cgs1",
             statistic_id=f"qingping_cgs1:{mac.lower()}_{sensor_key}",
